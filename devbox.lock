@@ -1,0 +1,136 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356?lastModified=1795371335"
+    },
+    "rustup@latest": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "plugin_version": "0.0.1",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#rustup",
+      "source": "devbox-search",
+      "version": "1.29.3",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/w3q1hf6kfp306pxjs3giam5k1ijy69bj-rustup-1.29.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/w3q1hf6kfp306pxjs3giam5k1ijy69bj-rustup-1.29.3"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/h29ixnbbrnkypwfyn9jph1g3q2k26zmm-rustup-1.29.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/h29ixnbbrnkypwfyn9jph1g3q2k26zmm-rustup-1.29.3"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/pm6k2422m2xk520jf3rza89q4azjj64n-rustup-1.29.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/pm6k2422m2xk520jf3rza89q4azjj64n-rustup-1.29.3"
+        }
+      }
+    },
+    "zig@0.17.0": {
+      "last_modified": "2026-11-04T21:12:09Z",
+      "resolved": "github:NixOS/nixpkgs/6dadaf4375be35033e1c84395adbd53ff5fded96#zig",
+      "source": "devbox-search",
+      "version": "0.17.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/hna5xx0f2igssp4xaix69avnf6azfdk7-zig-0.17.0",
+              "default": true
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/rgfj78f6rnkrsvvk0dbiqpb077am4hvk-zig-0.17.0-doc"
+            }
+          ],
+          "store_path": "/nix/store/hna5xx0f2igssp4xaix69avnf6azfdk7-zig-0.17.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/3nnbd0shbanki18i8mahbfv2iqgxkyxs-zig-0.17.0",
+              "default": true
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/ny2wihmzg0s9wl600yaix1xisfdgdrr3-zig-0.17.0-doc"
+            }
+          ],
+          "store_path": "/nix/store/3nnbd0shbanki18i8mahbfv2iqgxkyxs-zig-0.17.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/bh36r8iv38v7k3jdn4fa302xlm1hks8k-zig-0.17.0",
+              "default": true
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/491dmnmkzsidgpj0lzv92azij4p3cybp-zig-0.17.0-doc"
+            }
+          ],
+          "store_path": "/nix/store/bh36r8iv38v7k3jdn4fa302xlm1hks8k-zig-0.17.0"
+        }
+      }
+    },
+    "zls@0.17.0": {
+      "last_modified": "2026-11-22T18:15:35Z",
+      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#zls",
+      "source": "devbox-search",
+      "version": "0.17.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fk9yr5zcw7q3xq7lgwl5qr7gg7whimlz-zls-0.17.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/fk9yr5zcw7q3xq7lgwl5qr7gg7whimlz-zls-0.17.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/0b7rg0dq67p6xf8zbbnjmm959c04dl72-zls-0.17.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/0b7rg0dq67p6xf8zbbnjmm959c04dl72-zls-0.17.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/h5wc2a0sjivvcqxx3rvvgd9na1wsy7jd-zls-0.17.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/h5wc2a0sjivvcqxx3rvvgd9na1wsy7jd-zls-0.17.0"
+        }
+      }
+    }
+  }
+}
