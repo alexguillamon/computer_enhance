@@ -15,6 +15,13 @@ pub const Mod = enum(u2) {
     register = 0b11,
 };
 
+pub const SR = enum(u2) {
+    es = 0b00,
+    cs = 0b01,
+    ss = 0b10,
+    ds = 0b11,
+};
+
 const reg_to_string_table = [16]*const [2]u8{
     "al",
     "cl",
@@ -40,6 +47,9 @@ pub const FieldName = enum {
     s,
     mod,
     reg,
+    extension,
+    reserved,
+    sr,
     rm,
 
     pub fn len(self: FieldName) u8 {
@@ -68,6 +78,9 @@ pub const Field = union(FieldName) {
     s: u1,
     mod: Mod,
     reg: u3,
+    extension: u3,
+    reserved: u1,
+    sr: SR,
     rm: u3,
     pub fn from_bits(comptime T: type, bits: u8) T {
         return switch (@typeInfo(T)) {
@@ -84,6 +97,9 @@ pub const FieldRecord = struct {
     s: ?u1 = null,
     mod: ?Mod = null,
     reg: ?u3 = null,
+    extension: ?u3 = null,
+    reserved: ?u1 = null,
+    sr: ?SR = null,
     rm: ?u3 = null,
 
     pub fn store(self: *FieldRecord, field: Field) void {
