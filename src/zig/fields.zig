@@ -22,6 +22,25 @@ pub const SR = enum(u2) {
     ds = 0b11,
 };
 
+pub const Register = enum(u4) {
+    al,
+    cl,
+    dl,
+    bl,
+    ah,
+    ch,
+    dh,
+    bh,
+    ax,
+    cx,
+    dx,
+    bx,
+    sp,
+    bp,
+    si,
+    di,
+};
+
 const reg_to_string_table = [16]*const [2]u8{
     "al",
     "cl",
@@ -51,6 +70,8 @@ pub const FieldName = enum {
     reserved,
     sr,
     rm,
+    v,
+    fixed_reg,
 
     pub fn len(self: FieldName) u8 {
         return switch (self) {
@@ -82,6 +103,8 @@ pub const Field = union(FieldName) {
     reserved: u1,
     sr: SR,
     rm: u3,
+    v: u1,
+    fixed_reg: Register,
     pub fn from_bits(comptime T: type, bits: u8) T {
         return switch (@typeInfo(T)) {
             .int => @intCast(bits),
@@ -101,6 +124,8 @@ pub const FieldRecord = struct {
     reserved: ?u1 = null,
     sr: ?SR = null,
     rm: ?u3 = null,
+    v: ?u1 = null,
+    fixed_reg: ?Register = null,
 
     pub fn store(self: *FieldRecord, field: Field) void {
         switch (field) {
@@ -124,6 +149,10 @@ pub const ByteReaderName = enum {
     disp,
     data,
     addr,
+    data_8,
+    ip_inc_8,
+    ip_inc_16,
+    far_addr,
 
     pub fn read(self: ByteReaderName, bytes: []const u8, fields: *const FieldRecord) !struct { ByteReader, u8 } {
         return switch (self) {
@@ -140,6 +169,56 @@ pub const ByteReader = union(ByteReaderName) {
     disp: Disp,
     data: Data,
     addr: Addr,
+    data_8: Data8,
+    ip_inc_8: IpInc8,
+    ip_inc_16: IpInc16,
+    far_addr: FarAddr,
+};
+
+pub const Data8 = struct {
+    value: u8,
+    pub const needs = [_]FieldName{};
+    pub fn bytes_read(_: Data8) u8 {
+        return 1;
+    }
+    pub fn read(bytes: []const u8, _: *const FieldRecord) !Data8 {
+        return .{ .value = try byte_slice.read_unsigned_8(bytes) };
+    }
+};
+
+pub const IpInc8 = struct {
+    value: i8,
+    pub const needs = [_]FieldName{};
+    pub fn bytes_read(_: IpInc8) u8 {
+        return 1;
+    }
+    pub fn read(bytes: []const u8, _: *const FieldRecord) !IpInc8 {
+        return .{ .value = try byte_slice.read_signed_8(bytes) };
+    }
+};
+
+pub const IpInc16 = struct {
+    value: i16,
+    pub const needs = [_]FieldName{};
+    pub fn bytes_read(_: IpInc16) u8 {
+        return 2;
+    }
+    pub fn read(bytes: []const u8, _: *const FieldRecord) !IpInc16 {
+        return .{ .value = @bitCast(try byte_slice.read_unsigned_16(bytes)) };
+    }
+};
+
+pub const FarAddr = struct {
+    ip: u16,
+    cs: u16,
+    pub const needs = [_]FieldName{};
+    pub fn bytes_read(_: FarAddr) u8 {
+        return 4;
+    }
+    pub fn read(bytes: []const u8, _: *const FieldRecord) !FarAddr {
+        const ip = try byte_slice.read_unsigned_16(bytes);
+        return .{ .ip = ip, .cs = try byte_slice.read_unsigned_16(bytes[2..]) };
+    }
 };
 
 pub const Addr = struct {
@@ -214,6 +293,10 @@ pub const ByteReaderRecord = struct {
     disp: ?Disp = null,
     data: ?Data = null,
     addr: ?Addr = null,
+    data_8: ?Data8 = null,
+    ip_inc_8: ?IpInc8 = null,
+    ip_inc_16: ?IpInc16 = null,
+    far_addr: ?FarAddr = null,
 
     pub fn store(self: *ByteReaderRecord, reader: ByteReader) void {
         switch (reader) {

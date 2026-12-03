@@ -1,23 +1,125 @@
 const std = @import("std");
 const fields = @import("fields.zig");
 const byte_slice = @import("byte_slice.zig");
+const opcodes_declaration = @import("opcode_table.zig").opcodes_declaration;
 
 const assert = std.debug.assert;
 
 pub const OpcodeError = error{
     Unknown,
     InvalidExtension,
+    DanglingPrefix,
 };
 
-pub const Mnemonic = enum { mov };
+pub const Mnemonic = enum {
+    mov,
+    push,
+    pop,
+    xchg,
+    in,
+    out,
+    xlat,
+    lea,
+    lds,
+    les,
+    lahf,
+    sahf,
+    pushf,
+    popf,
+    add,
+    adc,
+    inc,
+    aaa,
+    daa,
+    sub,
+    sbb,
+    dec,
+    neg,
+    cmp,
+    aas,
+    das,
+    mul,
+    imul,
+    aam,
+    div,
+    idiv,
+    aad,
+    cbw,
+    cwd,
+    not,
+    shl,
+    shr,
+    sar,
+    rol,
+    ror,
+    rcl,
+    rcr,
+    @"and",
+    @"test",
+    @"or",
+    xor,
+    movs,
+    cmps,
+    scas,
+    lods,
+    stos,
+    call,
+    @"call far",
+    jmp,
+    @"jmp far",
+    ret,
+    retf,
+    je,
+    jl,
+    jle,
+    jb,
+    jbe,
+    jp,
+    jo,
+    js,
+    jne,
+    jnl,
+    jg,
+    jnb,
+    ja,
+    jnp,
+    jno,
+    jns,
+    loop,
+    loopz,
+    loopnz,
+    jcxz,
+    int,
+    int3,
+    into,
+    iret,
+    clc,
+    cmc,
+    stc,
+    cld,
+    std,
+    cli,
+    sti,
+    hlt,
+    wait,
+    lock,
+    rep,
+    repne,
+    segment,
+};
+
+pub const Operation = struct {
+    mnemonic: Mnemonic,
+    readers: []const fields.ByteReaderName = &.{},
+};
 
 const MnemonicSource = union(enum) {
     fixed: Mnemonic,
-    by_extension: [8]?Mnemonic,
+    by_extension: [8]?Operation,
 
-    fn resolve(self: MnemonicSource, extension: ?u3) OpcodeError!Mnemonic {
+    fn resolve(self: MnemonicSource, extension: ?u3) OpcodeError!Operation {
         return switch (self) {
-            .fixed => |mnemonic| mnemonic,
+            .fixed => |mnemonic| .{ .mnemonic = mnemonic },
             .by_extension => |table| table[extension.?] orelse OpcodeError.InvalidExtension,
         };
     }
@@ -29,7 +131,7 @@ const Pattern = struct {
     description: []const u8,
 };
 
-fn pattern(comptime code: []const u8, comptime description: []const u8) Pattern {
+pub fn pattern(comptime code: []const u8, comptime description: []const u8) Pattern {
     if (code.len > 8) @compileError("pattern should be at most 8 characters");
     if (description.len > 128) @compileError("description should be at most 128 characters");
     var bits: u8 = 0;
@@ -53,9 +155,9 @@ pub const ParsedOpcode = struct {
 pub const Opcode = struct {
     mnemonic: MnemonicSource,
     pattern: Pattern,
-    sequence: []const fields.FieldName,
-    readers: []const fields.ByteReaderName,
-    implied: []const fields.Field,
+    sequence: []const fields.FieldName = &.{},
+    readers: []const fields.ByteReaderName = &.{},
+    implied: []const fields.Field = &.{},
 
     pub fn parse(
         bytes: []const u8,
@@ -79,21 +181,23 @@ pub const Opcode = struct {
             bit_idx += field_name.len();
         }
 
-        for (opcode.readers) |reader_name| {
-            const byte_idx = byte_slice.idx_from_bit_position(bit_idx);
-            const reader, const bytes_read_count = try reader_name.read(bytes[byte_idx..], &field_record);
-            byte_reader_record.store(reader);
-            bit_idx += bytes_read_count * 8;
+        const operation = try opcode.mnemonic.resolve(field_record.extension);
+
+        for ([_][]const fields.ByteReaderName{ opcode.readers, operation.readers }) |reader_names| {
+            for (reader_names) |reader_name| {
+                const byte_idx = byte_slice.idx_from_bit_position(bit_idx);
+                const reader, const bytes_read_count = try reader_name.read(bytes[byte_idx..], &field_record);
+                byte_reader_record.store(reader);
+                bit_idx += bytes_read_count * 8;
+            }
         }
 
         assert(byte_slice.wrap_bit_idx(bit_idx) == 0);
         const byte_read_count = byte_slice.idx_from_bit_position(bit_idx);
         assert(byte_read_count <= 6);
 
-        const mnemonic = try opcode.mnemonic.resolve(field_record.extension);
-
         return .{
-            .mnemonic = mnemonic,
+            .mnemonic = operation.mnemonic,
             .fields = field_record,
             .readers = byte_reader_record,
             .byte_count = byte_read_count,
@@ -101,59 +205,8 @@ pub const Opcode = struct {
     }
 };
 
-const opcodes_declaration = [_]Opcode{
-    .{
-        .mnemonic = .{ .fixed = .mov },
-        .pattern = pattern("100010", "mov_reg_mem_to_from_reg"),
-        .sequence = &.{ .d, .w, .mod, .reg, .rm },
-        .readers = &.{.disp},
-        .implied = &.{},
-    },
-    .{
-        .mnemonic = .{ .by_extension = .{ .mov, null, null, null, null, null, null, null } },
-        .pattern = pattern("1100011", "mov_imm_to_reg_mem"),
-        .sequence = &.{ .w, .mod, .extension, .rm },
-        .readers = &.{ .disp, .data },
-        .implied = &.{.{ .s = 0 }},
-    },
-    .{
-        .mnemonic = .{ .fixed = .mov },
-        .pattern = pattern("1011", "mov_imm_to_reg"),
-        .sequence = &.{ .w, .reg },
-        .readers = &.{.data},
-        .implied = &.{ .{ .d = 1 }, .{ .s = 0 } },
-    },
-    .{
-        .mnemonic = .{ .fixed = .mov },
-        .pattern = pattern("1010000", "mov_mem_to_acc"),
-        .sequence = &.{.w},
-        .readers = &.{.addr},
-        .implied = &.{ .{ .d = 1 }, .{ .reg = 0b000 } },
-    },
-    .{
-        .mnemonic = .{ .fixed = .mov },
-        .pattern = pattern("1010001", "mov_acc_to_mem"),
-        .sequence = &.{.w},
-        .readers = &.{.addr},
-        .implied = &.{ .{ .d = 0 }, .{ .reg = 0b000 } },
-    },
-    .{
-        .mnemonic = .{ .fixed = .mov },
-        .pattern = pattern("10001110", "mov_reg_mem_to_sr"),
-        .sequence = &.{ .mod, .reserved, .sr, .rm },
-        .readers = &.{.disp},
-        .implied = &.{ .{ .d = 1 }, .{ .w = .word } },
-    },
-    .{
-        .mnemonic = .{ .fixed = .mov },
-        .pattern = pattern("10001100", "mov_sr_to_reg_mem"),
-        .sequence = &.{ .mod, .reserved, .sr, .rm },
-        .readers = &.{.disp},
-        .implied = &.{ .{ .d = 0 }, .{ .w = .word } },
-    },
-};
-
 comptime {
+    @setEvalBranchQuota(100_000);
     for (opcodes_declaration) |op| {
         var has_extension = false;
         for (op.sequence) |field_name| {
@@ -161,7 +214,25 @@ comptime {
         }
         assert(has_extension == (op.mnemonic == .by_extension));
 
+        var has_mod = false;
+        for (op.sequence) |field_name| {
+            if (field_name == .mod) has_mod = true;
+        }
+        var has_disp = false;
         for (op.readers) |reader| {
+            if (reader == .disp) has_disp = true;
+        }
+        assert(has_mod == has_disp);
+
+        var reader_names: []const fields.ByteReaderName = op.readers;
+        switch (op.mnemonic) {
+            .fixed => {},
+            .by_extension => |table| for (table) |entry| {
+                if (entry) |operation| reader_names = reader_names ++ operation.readers;
+            },
+        }
+
+        for (reader_names) |reader| {
             const Reader = @FieldType(fields.ByteReader, @tagName(reader));
             for (Reader.needs) |need| {
                 var exist = false;
@@ -185,6 +256,7 @@ comptime {
 }
 
 fn build_opcode_map() [256]?*const Opcode {
+    @setEvalBranchQuota(100_000);
     var table: [256]?*const Opcode = @splat(null);
 
     for (&opcodes_declaration) |*opcode| {
