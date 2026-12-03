@@ -3,7 +3,10 @@
   "packages": [
     "zig@0.17.0",
     "zls@0.17.0",
-    "rustup@latest"
+    "rustup@latest",
+    "nasm@latest",
+    "go@latest",
+    "gopls@latest"
   ],
   "shell": {
     "init_hook": [
